@@ -29,6 +29,13 @@ def lookup_word(word):
     except ValueError:
         raise DictionaryUnavailable()
 
+    # Guard against unexpected API shapes
+    if not isinstance(entries, list):
+        raise DictionaryUnavailable()
+    entries = [e for e in entries if isinstance(e, dict)]
+    if not entries:
+        raise WordNotFound()
+
     phonetic = ''
     audio = ''
     meanings = []
@@ -36,20 +43,26 @@ def lookup_word(word):
     for entry in entries:
         if not phonetic:
             phonetic = entry.get('phonetic') or ''
-        for item in entry.get('phonetics', []):
+        for item in entry.get('phonetics') or []:
+            if not isinstance(item, dict):
+                continue
             if not phonetic and item.get('text'):
                 phonetic = item['text']
             if not audio and item.get('audio'):
                 audio = item['audio']
-        for meaning in entry.get('meanings', []):
+        for meaning in entry.get('meanings') or []:
+            if not isinstance(meaning, dict):
+                continue
             definitions = []
-            for d in meaning.get('definitions', []):
+            for d in meaning.get('definitions') or []:
+                if not isinstance(d, dict):
+                    continue
                 definitions.append({
-                    'definition': d.get('definition', ''),
-                    'example': d.get('example', ''),
+                    'definition': d.get('definition') or '',
+                    'example': d.get('example') or '',
                 })
             meanings.append({
-                'part_of_speech': meaning.get('partOfSpeech', ''),
+                'part_of_speech': meaning.get('partOfSpeech') or '',
                 'definitions': definitions,
             })
 
@@ -57,7 +70,7 @@ def lookup_word(word):
         audio = 'https:' + audio
 
     return {
-        'word': entries[0].get('word', word),
+        'word': entries[0].get('word') or word,
         'phonetic': phonetic,
         'audio': audio,
         'meanings': meanings,
