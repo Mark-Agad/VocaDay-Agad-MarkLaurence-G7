@@ -11,7 +11,8 @@
   <span class="tab disabled">📊 Analytics</span>
 </div>
 
-<form method="get">
+<form method="post" action="{% url 'vocabulary:search' %}">
+  {% csrf_token %}
   {{ form.as_p }}
   <button type="submit">Search</button>
 </form>
@@ -28,14 +29,16 @@
     <p class="muted">No audio available for this word.</p>
   {% endif %}
 
-  {% if is_saved %}
+    {% if is_saved %}
     <p class="muted" style="margin: 12px 0;">✓ This word is in your saved words.</p>
-  {% else %}
+  {% elif can_save %}
     <form method="post" action="{% url 'vocabulary:save_word' %}" style="margin: 12px 0;">
       {% csrf_token %}
       <input type="hidden" name="word" value="{{ searched_word }}">
       <button type="submit">⭐ Save Word</button>
     </form>
+  {% else %}
+    <p class="muted" style="margin: 12px 0;">Search this word using the form above to be able to save it.</p>
   {% endif %}
 
   {% for meaning in result.meanings %}
