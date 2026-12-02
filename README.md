@@ -50,12 +50,15 @@ Every successful search is stored (each word once) and logged. If a word is not 
 
    ```
    SECRET_KEY=your-django-secret-key
-   DB_NAME=postgres
-   DB_USER=your-supabase-user
-   DB_PASSWORD=your-database-password
-   DB_HOST=your-supabase-host
-   DB_PORT=5432
+  DEBUG=True
+  ALLOWED_HOSTS=127.0.0.1,localhost
+  DB_NAME=postgres
+  DB_USER=your-supabase-user
+  DB_PASSWORD=your-database-password
+  DB_HOST=your-supabase-host
+  DB_PORT=5432
    ```
+   Set DEBUG=False when testing the custom error pages or deploying.
 
    The `.env` file is not committed to the repository.
 
