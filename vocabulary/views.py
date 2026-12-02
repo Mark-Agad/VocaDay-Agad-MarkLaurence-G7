@@ -20,11 +20,25 @@ def _clip(value, field_name):
     return (value or '')[:Word._meta.get_field(field_name).max_length]
 
 
+def _clean_meanings(meanings):
+    """Keep every meaning/definition from the API in a compact, storable form."""
+    cleaned = []
+    for m in meanings:
+        defs = [
+            {'definition': d['definition'], 'example': d['example']}
+            for d in m['definitions'] if d['definition']
+        ]
+        if defs:
+            cleaned.append({'part_of_speech': m['part_of_speech'], 'definitions': defs})
+    return cleaned
+
+
 def store_word(word, result):
-    """Save the word once in the Word table (BR-11)."""
+    """Save the word once in the Word table (BR-11), with all its meanings."""
     first_meaning = result['meanings'][0] if result['meanings'] else {}
     definitions = first_meaning.get('definitions', [])
     first_def = definitions[0] if definitions else {}
+    meanings = _clean_meanings(result['meanings'])
 
     audio = result['audio'] or ''
     if len(audio) > Word._meta.get_field('audio_url').max_length:
@@ -38,8 +52,13 @@ def store_word(word, result):
             'definition': first_def.get('definition') or 'No definition available.',
             'example_sentence': first_def.get('example') or '',
             'audio_url': audio,
+            'meanings': meanings,
         },
     )
+    # Words stored before this fix have no meanings yet: fill them in on the next search
+    if not created and not word_obj.meanings and meanings:
+        word_obj.meanings = meanings
+        word_obj.save(update_fields=['meanings'])
     return word_obj
 
 

@@ -9,6 +9,7 @@ class Word(models.Model):
     definition = models.TextField()
     example_sentence = models.TextField(blank=True)
     audio_url = models.URLField(max_length=500, blank=True)
+    meanings = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
