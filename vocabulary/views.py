@@ -1,6 +1,7 @@
 from urllib.parse import quote
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -11,6 +12,13 @@ from .forms import SearchForm
 from .models import Word, SavedWord, SearchLog
 from .services import lookup_word, WordNotFound, DictionaryUnavailable
 
+UNAVAILABLE_MSG = 'The dictionary service is unreachable right now. Please try again later.'
+
+
+def _clip(value, field_name):
+    """Trim a value so it never exceeds the model field's max_length."""
+    return (value or '')[:Word._meta.get_field(field_name).max_length]
+
 
 def store_word(word, result):
     """Save the word once in the Word table (BR-11)."""
@@ -18,14 +26,18 @@ def store_word(word, result):
     definitions = first_meaning.get('definitions', [])
     first_def = definitions[0] if definitions else {}
 
+    audio = result['audio'] or ''
+    if len(audio) > Word._meta.get_field('audio_url').max_length:
+        audio = ''
+
     word_obj, created = Word.objects.get_or_create(
         word_text=word,
         defaults={
-            'phonetic': result['phonetic'],
-            'part_of_speech': first_meaning.get('part_of_speech', ''),
-            'definition': first_def.get('definition', ''),
-            'example_sentence': first_def.get('example', ''),
-            'audio_url': result['audio'],
+            'phonetic': _clip(result['phonetic'], 'phonetic'),
+            'part_of_speech': _clip(first_meaning.get('part_of_speech', ''), 'part_of_speech'),
+            'definition': first_def.get('definition') or 'No definition available.',
+            'example_sentence': first_def.get('example') or '',
+            'audio_url': audio,
         },
     )
     return word_obj
@@ -33,51 +45,78 @@ def store_word(word, result):
 
 @role_required(User.MEMBER)
 def search_view(request):
-    form = SearchForm(request.GET or None)
     result = None
     searched_word = None
     is_saved = False
+    can_save = False
 
-    if form.is_bound:
+    if request.method == 'POST':
+        form = SearchForm(request.POST)
         if form.is_valid():
             word = form.cleaned_data['word']
             try:
-                result = lookup_word(word)
+                api_result = lookup_word(word)
             except WordNotFound:
                 messages.error(request, f'No definition found for "{word}".')
             except DictionaryUnavailable:
-                messages.error(
-                    request,
-                    'The dictionary service is unreachable right now. Please try again later.',
-                )
+                messages.error(request, UNAVAILABLE_MSG)
             else:
-                word_obj = store_word(word, result)
-                # Coming back after a save is not a new search, so don't log it again
-                if not request.GET.get('saved'):
+                # Store the word and log the search together or not at all
+                with transaction.atomic():
+                    word_obj = store_word(word, api_result)
                     SearchLog.objects.create(user=request.user, word=word_obj)
-                searched_word = word
-                is_saved = SavedWord.objects.filter(
-                    user=request.user, word=word_obj
-                ).exists()
+                # Redirect after POST so a refresh does not log the search again
+                return redirect(f"{reverse('vocabulary:search')}?word={quote(word)}")
         else:
             messages.error(request, 'Please enter a valid word.')
+    else:
+        # GET only displays a result; it never writes to the database
+        form = SearchForm(request.GET or None)
+        if form.is_bound:
+            if form.is_valid():
+                word = form.cleaned_data['word']
+                try:
+                    result = lookup_word(word)
+                except WordNotFound:
+                    messages.error(request, f'No definition found for "{word}".')
+                except DictionaryUnavailable:
+                    messages.error(request, UNAVAILABLE_MSG)
+                else:
+                    searched_word = word
+                    word_obj = Word.objects.filter(word_text=word).first()
+                    if word_obj:
+                        is_saved = SavedWord.objects.filter(
+                            user=request.user, word=word_obj
+                        ).exists()
+                        can_save = SearchLog.objects.filter(
+                            user=request.user, word=word_obj
+                        ).exists()
+            else:
+                messages.error(request, 'Please enter a valid word.')
 
     return render(request, 'vocabulary/search.html', {
         'form': form,
         'result': result,
         'searched_word': searched_word,
         'is_saved': is_saved,
+        'can_save': can_save,
     })
 
 
 @role_required(User.MEMBER)
 @require_POST
 def save_word_view(request):
-    word_text = request.POST.get('word', '').strip().lower()
+    form = SearchForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Please enter a valid word.')
+        return redirect('vocabulary:search')
+    word_text = form.cleaned_data['word']
 
-    try:
-        word_obj = Word.objects.get(word_text=word_text)
-    except Word.DoesNotExist:
+    word_obj = Word.objects.filter(word_text=word_text).first()
+    has_searched = word_obj is not None and SearchLog.objects.filter(
+        user=request.user, word=word_obj
+    ).exists()
+    if not has_searched:
         messages.error(request, 'Search for the word first before saving it.')
         return redirect('vocabulary:search')
 
@@ -89,7 +128,7 @@ def save_word_view(request):
     else:
         messages.error(request, f'"{word_text}" is already in your saved words.')
 
-    return redirect(f"{reverse('vocabulary:search')}?word={quote(word_text)}&saved=1")
+    return redirect(f"{reverse('vocabulary:search')}?word={quote(word_text)}")
 
 
 @role_required(User.MEMBER)
