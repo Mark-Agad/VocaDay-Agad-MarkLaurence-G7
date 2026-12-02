@@ -86,4 +86,22 @@ Every successful search is stored (each word once) and logged. If a word is not 
 
 - `main`: stable code only
 - `develop`: integration branch
-- `feature/*`: one branch per feature, merged into `develop` by Pull Request
+- `feature/*`: one branch per feature (Project Development 2)
+- `fix/*`, `hardening/*`, `test/*`: fixes, hardening and tests (Project Development 3)
+
+All work branches are merged into `develop` by Pull Request.
+
+## Running the tests
+
+With the virtual environment active and `.env` set up:
+
+```
+python manage.py test 
+
+(if error try)
+python manage.py test --keepdb
+
+```
+
+The tests use mocked dictionary responses, so no internet connection is needed.
+Django creates a temporary test database (`test_<DB_NAME>`) and removes it afterwards.
