@@ -22,12 +22,27 @@
       {% if item.word.phonetic %}
         <p class="muted">{{ item.word.phonetic }}</p>
       {% endif %}
-      {% if item.word.part_of_speech %}
-        <p class="muted"><em>{{ item.word.part_of_speech }}</em></p>
-      {% endif %}
-      <p style="margin: 8px 0;">{{ item.word.definition }}</p>
-      {% if item.word.example_sentence %}
-        <p class="muted" style="margin-bottom: 8px;"><em>&ldquo;{{ item.word.example_sentence }}&rdquo;</em></p>
+      {% if item.word.meanings %}
+        {% for meaning in item.word.meanings %}
+          <h4 style="margin-top: 8px;"><em>{{ meaning.part_of_speech }}</em></h4>
+          <ol style="margin: 4px 0 8px 20px;">
+            {% for d in meaning.definitions %}
+              <li>
+                {{ d.definition }}
+                {% if d.example %}<br><em class="muted">&ldquo;{{ d.example }}&rdquo;</em>{% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        {% endfor %}
+      {% else %}
+        {# Fallback for words stored before meanings existed #}
+        {% if item.word.part_of_speech %}
+          <p class="muted"><em>{{ item.word.part_of_speech }}</em></p>
+        {% endif %}
+        <p style="margin: 8px 0;">{{ item.word.definition }}</p>
+        {% if item.word.example_sentence %}
+          <p class="muted" style="margin-bottom: 8px;"><em>&ldquo;{{ item.word.example_sentence }}&rdquo;</em></p>
+        {% endif %}
       {% endif %}
       {% if item.word.audio_url %}
         <audio controls src="{{ item.word.audio_url }}" style="width:100%; margin-bottom: 8px;"></audio>
