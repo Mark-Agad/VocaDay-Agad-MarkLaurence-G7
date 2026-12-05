@@ -1,37 +1,71 @@
 {% extends 'base.html' %}
+{% block title %}Dashboard – VocaDay{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
-<h2>Welcome, {{ user.first_name|default:user.username }}</h2>
 
 <div class="tabs">
-  <span class="tab active">🏠 Dashboard</span>
-  <a class="tab" style="text-decoration:none" href="{% url 'vocabulary:search' %}">🔍 Search</a>
-  <a class="tab" style="text-decoration:none" href="{% url 'vocabulary:my_words' %}">⭐ My Words</a>
-  <span class="tab disabled">📝 Quiz</span>
-  <span class="tab disabled">📊 Analytics</span>
+  <span class="tab active">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+    Dashboard
+  </span>
+  <a class="tab" href="{% url 'vocabulary:search' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+    Search
+  </a>
+  <a class="tab" href="{% url 'vocabulary:my_words' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+    My Words
+  </a>
+  <span class="tab disabled">Quiz <span class="badge badge-gray">Soon</span></span>
+  <span class="tab disabled">Analytics <span class="badge badge-gray">Soon</span></span>
 </div>
 
+<section class="hero">
+  <h2>Welcome back, {{ user.first_name|default:user.username }}</h2>
+  <p>Look up any unfamiliar English word and save it to your personal vocabulary list.</p>
+  <form class="hero-search" method="post" action="{% url 'vocabulary:search' %}">
+    {% csrf_token %}
+    <input type="text" name="word" placeholder="Search an English word (e.g. eloquent)..." required>
+    <button type="submit">Search</button>
+  </form>
+</section>
+
 <div class="cards">
-  <div class="card">
-    <h3>📖 Word of the Day</h3>
-    <p class="muted">Coming soon.</p>
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="icon-box">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </span>
+        Word of the Day
+      </h3>
+      <span class="badge badge-maroon">Future Work</span>
+    </div>
+    <p class="muted">A daily featured word to help you build a steady vocabulary habit. Coming in a future update.</p>
   </div>
-  <div class="card">
-    <h3>🔍 Search a Word</h3>
-    <p class="muted" style="margin-bottom: 12px;">Look up the meaning of any English word.</p>
-    <a class="btn" href="{% url 'vocabulary:search' %}">Search a word</a>
-  </div>
-  <div class="card">
-    <h3>⭐ Recently Saved Words</h3>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="icon-box">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        </span>
+        Recently Saved Words
+      </h3>
+      {% if recent_saved %}
+        <a href="{% url 'vocabulary:my_words' %}" style="font-size: 0.84rem;">View all &rarr;</a>
+      {% endif %}
+    </div>
     {% if recent_saved %}
-      <ul style="padding-left: 18px; margin: 0 0 12px;">
+      <div class="word-chip-list">
         {% for item in recent_saved %}
-          <li><strong>{{ item.word.word_text }}</strong></li>
+          <a class="word-chip" href="{% url 'vocabulary:search' %}?word={{ item.word.word_text|urlencode }}">{{ item.word.word_text }}</a>
         {% endfor %}
-      </ul>
-      <a href="{% url 'vocabulary:my_words' %}">View all my words</a>
+      </div>
+      <p class="muted">Click any word to review its definitions and audio.</p>
     {% else %}
-      <p class="muted">No saved words yet.</p>
+      <p class="muted" style="margin-bottom: 14px;">You haven't saved any words yet.</p>
+      <a class="btn btn-secondary" href="{% url 'vocabulary:search' %}">Search your first word</a>
     {% endif %}
   </div>
 </div>
