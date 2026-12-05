@@ -1,10 +1,15 @@
 {% extends 'base.html' %}
+{% block title %}Edit Profile – VocaDay{% endblock %}
 {% block content %}
-<h2>Edit Profile</h2>
+<h2>Edit profile</h2>
+<p class="subtitle">Keep your account details up to date.</p>
+
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">Save</button>
+  <div style="display: flex; gap: 10px; margin-top: 8px;">
+    <button type="submit" style="flex: 1;">Save changes</button>
+    <a class="btn btn-secondary" href="{% url 'accounts:profile' %}">Cancel</a>
+  </div>
 </form>
-<a href="{% url 'accounts:profile' %}">Cancel</a>
 {% endblock %}

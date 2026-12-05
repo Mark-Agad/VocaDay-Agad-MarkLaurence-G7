@@ -1,54 +1,81 @@
 {% extends 'base.html' %}
+{% block title %}Search – VocaDay{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
-<h2>Search a Word</h2>
 
 <div class="tabs">
-  <a class="tab" style="text-decoration:none" href="{% url 'accounts:member_dashboard' %}">🏠 Dashboard</a>
-  <span class="tab active">🔍 Search</span>
-  <a class="tab" style="text-decoration:none" href="{% url 'vocabulary:my_words' %}">⭐ My Words</a>
-  <span class="tab disabled">📝 Quiz</span>
-  <span class="tab disabled">📊 Analytics</span>
+  <a class="tab" href="{% url 'accounts:member_dashboard' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+    Dashboard
+  </a>
+  <span class="tab active">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+    Search
+  </span>
+  <a class="tab" href="{% url 'vocabulary:my_words' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+    My Words
+  </a>
+  <span class="tab disabled">Quiz <span class="badge badge-gray">Soon</span></span>
+  <span class="tab disabled">Analytics <span class="badge badge-gray">Soon</span></span>
 </div>
 
-<form method="post" action="{% url 'vocabulary:search' %}">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Search</button>
-</form>
+<div class="card" style="margin-bottom: 22px;">
+  <h2 style="margin-bottom: 4px;">Search a Word</h2>
+  <p class="subtitle" style="margin-bottom: 18px;">Enter a single English word to view its definitions, phonetics, examples, and audio.</p>
+
+  <form method="post" action="{% url 'vocabulary:search' %}">
+    {% csrf_token %}
+    {% if form.word.errors %}
+      {{ form.word.errors }}
+    {% endif %}
+    <div class="search-bar">
+      {{ form.word }}
+      <button type="submit">Search</button>
+    </div>
+  </form>
+</div>
 
 {% if result %}
-<div class="card" style="margin-top: 24px;">
-  <h3 style="font-size: 1.5rem;">{{ result.word }}</h3>
-  {% if result.phonetic %}
-    <p class="muted">{{ result.phonetic }}</p>
-  {% endif %}
-  {% if result.audio %}
-    <audio controls src="{{ result.audio }}"></audio>
-  {% else %}
-    <p class="muted">No audio available for this word.</p>
-  {% endif %}
+<div class="card">
+  <div class="word-head">
+    <div>
+      <h3 class="word-title">{{ result.word }}</h3>
+      {% if result.phonetic %}
+        <span class="phonetic-pill">{{ result.phonetic }}</span>
+      {% endif %}
+      <div>
+        {% if result.audio %}
+          <audio controls src="{{ result.audio }}"></audio>
+        {% else %}
+          <p class="muted" style="margin-top: 8px;">No audio available for this word.</p>
+        {% endif %}
+      </div>
+    </div>
 
-    {% if is_saved %}
-    <p class="muted" style="margin: 12px 0;">✓ This word is in your saved words.</p>
-  {% elif can_save %}
-    <form method="post" action="{% url 'vocabulary:save_word' %}" style="margin: 12px 0;">
-      {% csrf_token %}
-      <input type="hidden" name="word" value="{{ searched_word }}">
-      <button type="submit">⭐ Save Word</button>
-    </form>
-  {% else %}
-    <p class="muted" style="margin: 12px 0;">Search this word using the form above to be able to save it.</p>
-  {% endif %}
+    <div>
+      {% if is_saved %}
+        <span class="badge badge-green" style="padding: 8px 14px; font-size: 0.85rem;">&#10003; Saved in My Words</span>
+      {% elif can_save %}
+        <form method="post" action="{% url 'vocabulary:save_word' %}" style="margin: 0;">
+          {% csrf_token %}
+          <input type="hidden" name="word" value="{{ searched_word }}">
+          <button type="submit">Save Word</button>
+        </form>
+      {% else %}
+        <span class="badge badge-gray" style="padding: 7px 12px;">Search above to save</span>
+      {% endif %}
+    </div>
+  </div>
 
   {% for meaning in result.meanings %}
-    <h4>{{ meaning.part_of_speech }}</h4>
-    <ol>
+    <div class="pos-pill">{{ meaning.part_of_speech }}</div>
+    <ol class="def-list">
       {% for d in meaning.definitions %}
         <li>
           {{ d.definition }}
           {% if d.example %}
-            <br><em class="muted">&ldquo;{{ d.example }}&rdquo;</em>
+            <span class="example-quote">&ldquo;{{ d.example }}&rdquo;</span>
           {% endif %}
         </li>
       {% endfor %}

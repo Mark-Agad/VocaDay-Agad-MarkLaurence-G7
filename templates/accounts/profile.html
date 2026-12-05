@@ -1,10 +1,32 @@
 {% extends 'base.html' %}
+{% block title %}Profile – VocaDay{% endblock %}
 {% block content %}
-<h2>My Profile</h2>
-<p>Username: {{ user.username }}</p>
-<p>Name: {{ user.first_name }} {{ user.last_name }}</p>
-<p>Email: {{ user.email }}</p>
-<p>Contact number: {{ user.contact_number|default:"Not set" }}</p>
-<p>Role: {{ user.get_role_display }}</p>
-<a href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
+<div class="profile-head">
+  <div class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+  <div>
+    <h2 style="font-size: 1.3rem; margin-bottom: 4px;">{{ user.first_name }} {{ user.last_name|default:user.username }}</h2>
+    <span class="badge badge-maroon">{{ user.get_role_display }}</span>
+  </div>
+</div>
+
+<div class="info-list">
+  <div class="info-row">
+    <span class="info-label">Username</span>
+    <span class="info-value">{{ user.username }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Full Name</span>
+    <span class="info-value">{{ user.first_name }} {{ user.last_name }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Email</span>
+    <span class="info-value">{{ user.email }}</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Contact Number</span>
+    <span class="info-value">{{ user.contact_number|default:"Not set" }}</span>
+  </div>
+</div>
+
+<a class="btn btn-block" href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
 {% endblock %}

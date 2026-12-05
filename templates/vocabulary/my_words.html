@@ -1,65 +1,106 @@
 {% extends 'base.html' %}
+{% block title %}My Words – VocaDay{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
-<h2>My Words</h2>
 
 <div class="tabs">
-  <a class="tab" style="text-decoration:none" href="{% url 'accounts:member_dashboard' %}">🏠 Dashboard</a>
-  <a class="tab" style="text-decoration:none" href="{% url 'vocabulary:search' %}">🔍 Search</a>
-  <span class="tab active">⭐ My Words</span>
-  <span class="tab disabled">📝 Quiz</span>
-  <span class="tab disabled">📊 Analytics</span>
+  <a class="tab" href="{% url 'accounts:member_dashboard' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+    Dashboard
+  </a>
+  <a class="tab" href="{% url 'vocabulary:search' %}">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+    Search
+  </a>
+  <span class="tab active">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+    My Words
+  </span>
+  <span class="tab disabled">Quiz <span class="badge badge-gray">Soon</span></span>
+  <span class="tab disabled">Analytics <span class="badge badge-gray">Soon</span></span>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+  <div>
+    <h2 style="margin-bottom: 4px;">My Words</h2>
+    {% if saved_words %}
+      <p class="muted">You have <strong>{{ saved_words|length }}</strong> saved word{{ saved_words|length|pluralize }}.</p>
+    {% else %}
+      <p class="muted">Your personal vocabulary collection.</p>
+    {% endif %}
+  </div>
+  <a class="btn" href="{% url 'vocabulary:search' %}">+ Search a word</a>
 </div>
 
 {% if saved_words %}
-  <p class="muted" style="margin-bottom: 16px;">
-    You have {{ saved_words|length }} saved word{{ saved_words|length|pluralize }}.
-  </p>
-  <div class="cards">
+  <div class="cards-2">
     {% for item in saved_words %}
-    <div class="card">
-      <h3>{{ item.word.word_text }}</h3>
-      {% if item.word.phonetic %}
-        <p class="muted">{{ item.word.phonetic }}</p>
-      {% endif %}
-      {% if item.word.meanings %}
-        {% for meaning in item.word.meanings %}
-          <h4 style="margin-top: 8px;"><em>{{ meaning.part_of_speech }}</em></h4>
-          <ol style="margin: 4px 0 8px 20px;">
-            {% for d in meaning.definitions %}
-              <li>
-                {{ d.definition }}
-                {% if d.example %}<br><em class="muted">&ldquo;{{ d.example }}&rdquo;</em>{% endif %}
-              </li>
-            {% endfor %}
-          </ol>
-        {% endfor %}
-      {% else %}
-        {# Fallback for words stored before meanings existed #}
-        {% if item.word.part_of_speech %}
-          <p class="muted"><em>{{ item.word.part_of_speech }}</em></p>
+    <div class="card card-hover">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <h3 style="font-size: 1.4rem; margin: 0;">{{ item.word.word_text }}</h3>
+        {% if item.word.phonetic %}
+          <span class="phonetic-pill" style="margin-top: 0;">{{ item.word.phonetic }}</span>
         {% endif %}
-        <p style="margin: 8px 0;">{{ item.word.definition }}</p>
-        {% if item.word.example_sentence %}
-          <p class="muted" style="margin-bottom: 8px;"><em>&ldquo;{{ item.word.example_sentence }}&rdquo;</em></p>
-        {% endif %}
-      {% endif %}
+      </div>
+
       {% if item.word.audio_url %}
-        <audio controls src="{{ item.word.audio_url }}" style="width:100%; margin-bottom: 8px;"></audio>
+        <audio controls src="{{ item.word.audio_url }}"></audio>
       {% else %}
-        <p class="muted" style="margin-bottom: 8px;">No audio available for this word.</p>
+        <p class="muted" style="margin-top: 8px; font-size: 0.82rem;">No audio available for this word.</p>
       {% endif %}
-      <p class="muted" style="margin-bottom: 12px;">Saved on {{ item.date_saved|date:"M d, Y" }}</p>
-      <form method="post" action="{% url 'vocabulary:remove_word' item.pk %}"
-            onsubmit="return confirm('Remove this word from your saved words?');">
-        {% csrf_token %}
-        <button type="submit">Remove</button>
-      </form>
+
+      <p class="def-preview">{{ item.word.definition }}</p>
+
+      <details class="word-details">
+        <summary>
+          <span>View all meanings &amp; examples</span>
+          <svg class="chev" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <div class="word-details-body">
+          {% if item.word.meanings %}
+            {% for meaning in item.word.meanings %}
+              <div class="pos-pill">{{ meaning.part_of_speech }}</div>
+              <ol class="def-list">
+                {% for d in meaning.definitions %}
+                  <li>
+                    {{ d.definition }}
+                    {% if d.example %}
+                      <span class="example-quote">&ldquo;{{ d.example }}&rdquo;</span>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ol>
+            {% endfor %}
+          {% else %}
+            {% if item.word.part_of_speech %}
+              <div class="pos-pill">{{ item.word.part_of_speech }}</div>
+            {% endif %}
+            <p style="margin: 8px 0;">{{ item.word.definition }}</p>
+            {% if item.word.example_sentence %}
+              <span class="example-quote">&ldquo;{{ item.word.example_sentence }}&rdquo;</span>
+            {% endif %}
+          {% endif %}
+        </div>
+      </details>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <span class="muted" style="font-size: 0.82rem;">Saved {{ item.date_saved|date:"M d, Y" }}</span>
+        <form method="post" action="{% url 'vocabulary:remove_word' item.pk %}"
+              onsubmit="return confirm('Remove this word from your saved words?');" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="btn-danger-ghost">Remove</button>
+        </form>
+      </div>
     </div>
     {% endfor %}
   </div>
 {% else %}
-  <p class="muted">You have no saved words yet.</p>
-  <p style="margin-top: 12px;"><a class="btn" href="{% url 'vocabulary:search' %}">Search a word</a></p>
+  <div class="card" style="text-align: center; padding: 48px 24px;">
+    <h3 style="margin-bottom: 6px;">No saved words yet</h3>
+    <p class="muted" style="margin-bottom: 20px;">Search for any English word and save it to start building your list.</p>
+    <a class="btn" href="{% url 'vocabulary:search' %}">Search a word</a>
+  </div>
 {% endif %}
 {% endblock %}

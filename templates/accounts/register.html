@@ -1,9 +1,17 @@
 {% extends 'base.html' %}
+{% block title %}Create Account – VocaDay{% endblock %}
 {% block content %}
-<h2>Register</h2>
+<div class="auth-mark">V</div>
+<h2>Create your account</h2>
+<p class="subtitle">Look up, save, and revisit words from any browser.</p>
+
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">Create Account</button>
+  <button type="submit" class="btn-block" style="margin-top: 6px;">Create account</button>
 </form>
+
+<div class="auth-footer">
+  Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+</div>
 {% endblock %}
