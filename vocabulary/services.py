@@ -15,7 +15,7 @@ class DictionaryUnavailable(Exception):
 
 def lookup_word(word):
     try:
-        response = requests.get(API_URL + quote(word), timeout=5)
+        response = requests.get(API_URL + quote(word), timeout=10)
     except requests.RequestException:
         raise DictionaryUnavailable()
 

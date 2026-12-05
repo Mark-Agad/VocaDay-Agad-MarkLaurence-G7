@@ -33,6 +33,23 @@ def _clean_meanings(meanings):
     return cleaned
 
 
+def _word_to_result(word_obj):
+    """Convert a stored Word row into the dictionary shape expected by search.html."""
+    meanings = word_obj.meanings or [{
+        'part_of_speech': word_obj.part_of_speech,
+        'definitions': [{
+            'definition': word_obj.definition,
+            'example': word_obj.example_sentence,
+        }],
+    }]
+    return {
+        'word': word_obj.word_text,
+        'phonetic': word_obj.phonetic,
+        'audio': word_obj.audio_url,
+        'meanings': meanings,
+    }
+
+
 def store_word(word, result):
     """Save the word once in the Word table (BR-11), with all its meanings."""
     first_meaning = result['meanings'][0] if result['meanings'] else {}
@@ -94,22 +111,26 @@ def search_view(request):
         if form.is_bound:
             if form.is_valid():
                 word = form.cleaned_data['word']
-                try:
-                    result = lookup_word(word)
-                except WordNotFound:
-                    messages.error(request, f'No definition found for "{word}".')
-                except DictionaryUnavailable:
-                    messages.error(request, UNAVAILABLE_MSG)
-                else:
+                word_obj = Word.objects.filter(word_text=word).first()
+                if word_obj:
+                    # Serve already-stored words directly without a second API call
+                    result = _word_to_result(word_obj)
                     searched_word = word
-                    word_obj = Word.objects.filter(word_text=word).first()
-                    if word_obj:
-                        is_saved = SavedWord.objects.filter(
-                            user=request.user, word=word_obj
-                        ).exists()
-                        can_save = SearchLog.objects.filter(
-                            user=request.user, word=word_obj
-                        ).exists()
+                    is_saved = SavedWord.objects.filter(
+                        user=request.user, word=word_obj
+                    ).exists()
+                    can_save = SearchLog.objects.filter(
+                        user=request.user, word=word_obj
+                    ).exists()
+                else:
+                    try:
+                        result = lookup_word(word)
+                    except WordNotFound:
+                        messages.error(request, f'No definition found for "{word}".')
+                    except DictionaryUnavailable:
+                        messages.error(request, UNAVAILABLE_MSG)
+                    else:
+                        searched_word = word
             else:
                 messages.error(request, 'Please enter a valid word.')
 
