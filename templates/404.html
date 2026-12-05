@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
+{% block title %}Page Not Found – VocaDay{% endblock %}
 {% block content %}
-<h2>Page Not Found</h2>
-<p>The page you are looking for does not exist or may have been removed.</p>
-<p><a class="btn" href="{% url 'accounts:dashboard' %}">Back to Dashboard</a></p>
+<div style="text-align: center;">
+  <span class="badge badge-maroon" style="margin-bottom: 12px;">404 Not Found</span>
+  <h2>Page Not Found</h2>
+  <p class="subtitle">The page you are looking for does not exist or may have been moved.</p>
+  <a class="btn" href="{% url 'accounts:dashboard' %}">Back to Dashboard</a>
+</div>
 {% endblock %}

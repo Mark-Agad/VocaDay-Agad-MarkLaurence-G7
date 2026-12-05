@@ -1,32 +1,234 @@
 {% extends 'base.html' %}
+{% block title %}Admin Analytics – VocaDay{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
-<h2>Welcome, {{ user.first_name|default:user.username }}</h2>
 
-<div class="tabs">
-  <span class="tab active">🏠 Admin Dashboard</span>
-</div>
+<section class="hero" style="padding: 26px 30px;">
+  <span class="badge" style="background: rgba(240,230,140,0.22); color: #FFFACD; margin-bottom: 10px;">Administrator Analytics</span>
+  <h2>Welcome, {{ user.first_name|default:user.username }}</h2>
+  <p style="margin-bottom: 0;">System-wide VocaDay metrics and activity trends. Individual member data remains private.</p>
+</section>
 
-<div class="cards">
-  <div class="card">
-    <h3>👥 Total Registered Users</h3>
+<!-- 4-column KPI row -->
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 22px;">
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">Registered Users</h3>
+      <span class="icon-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </span>
+    </div>
     <p class="stat">{{ total_users }}</p>
   </div>
-  <div class="card">
-    <h3>📖 Words Stored</h3>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">Words Stored</h3>
+      <span class="icon-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      </span>
+    </div>
     <p class="stat">{{ total_words }}</p>
   </div>
-  <div class="card">
-    <h3>⭐ Total Saved Words</h3>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">Total Saved Words</h3>
+      <span class="icon-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+      </span>
+    </div>
     <p class="stat">{{ total_saved_words }}</p>
   </div>
-  <div class="card">
-    <h3>🔍 Total Searches</h3>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h3 class="card-title">Total Searches</h3>
+      <span class="icon-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+      </span>
+    </div>
     <p class="stat">{{ total_searches }}</p>
   </div>
 </div>
 
-<p class="muted" style="margin-top: 20px;">
-  Each member's saved words and searches are private and are not shown here.
-</p>
+<!-- Analytics Charts -->
+<div class="cards-2" style="margin-bottom: 22px;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">7-Day Activity Trend</h3>
+      <span class="badge badge-maroon">Searches vs. Saves</span>
+    </div>
+    <div style="position: relative; height: 260px;">
+      <canvas id="activityChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Platform Totals</h3>
+      <span class="badge badge-maroon">All-Time</span>
+    </div>
+    <div style="position: relative; height: 260px;">
+      <canvas id="totalsChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="cards-2" style="margin-bottom: 22px;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">User Roles</h3>
+      <span class="badge badge-gray">Distribution</span>
+    </div>
+    <div style="position: relative; height: 220px;">
+      <canvas id="rolesChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Dictionary Audio Coverage</h3>
+      <span class="badge badge-gray">Stored Words</span>
+    </div>
+    <div style="position: relative; height: 220px;">
+      <canvas id="audioChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+  <p class="muted">Privacy rule (BR-09): Each member's saved words and searches are private and are not shown here.</p>
+  <a class="btn btn-secondary" href="/admin/">Open Django Admin</a>
+</div>
+
+{{ chart_data|json_script:"admin-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById('admin-chart-data').textContent);
+    var charts = [];
+
+    function themeColors() {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        text: dark ? '#d6cbc4' : '#4a3a35',
+        grid: dark ? 'rgba(240, 230, 140, 0.10)' : 'rgba(139, 0, 0, 0.08)',
+        maroon: dark ? '#c42b2b' : '#8B0000',
+        gold: '#DAA520',
+        khaki: '#F0E68C',
+        soft: dark ? '#3f2e32' : '#e5dcc5'
+      };
+    }
+
+    function renderCharts() {
+      charts.forEach(function (c) { c.destroy(); });
+      charts = [];
+      var c = themeColors();
+
+      charts.push(new Chart(document.getElementById('activityChart'), {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'Searches',
+              data: data.searches,
+              borderColor: c.maroon,
+              backgroundColor: 'rgba(139, 0, 0, 0.14)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 4
+            },
+            {
+              label: 'Words Saved',
+              data: data.saves,
+              borderColor: c.gold,
+              backgroundColor: 'rgba(218, 165, 32, 0.18)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: c.text }, grid: { color: c.grid } }
+          }
+        }
+      }));
+
+      charts.push(new Chart(document.getElementById('totalsChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Users', 'Words', 'Saved', 'Searches'],
+          datasets: [{
+            label: 'Total Count',
+            data: data.totals,
+            backgroundColor: [c.maroon, c.gold, '#a31212', c.khaki],
+            borderRadius: 8,
+            maxBarThickness: 46
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: c.text }, grid: { color: c.grid } }
+          }
+        }
+      }));
+
+      charts.push(new Chart(document.getElementById('rolesChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Members', 'Admins'],
+          datasets: [{
+            data: data.roles,
+            backgroundColor: [c.maroon, c.gold],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { color: c.text } } }
+        }
+      }));
+
+      charts.push(new Chart(document.getElementById('audioChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['With Audio', 'No Audio'],
+          datasets: [{
+            data: data.audio,
+            backgroundColor: [c.gold, c.soft],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { color: c.text } } }
+        }
+      }));
+    }
+
+    renderCharts();
+    var toggle = document.getElementById('themeToggle');
+    if (toggle) {
+      toggle.addEventListener('click', function () { setTimeout(renderCharts, 20); });
+    }
+  })();
+</script>
 {% endblock %}
