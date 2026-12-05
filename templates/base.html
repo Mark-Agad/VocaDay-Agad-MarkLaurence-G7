@@ -81,6 +81,66 @@
       transition: background 0.25s ease, color 0.25s ease;
     }
 
+    /* Subtle Dot Grid & Ambient Corner Glow Orbs */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(139, 0, 0, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+      opacity: 0.55;
+    }
+    [data-theme="dark"] .bg-grid {
+      background-image: radial-gradient(rgba(240, 230, 140, 0.14) 1px, transparent 1px);
+      opacity: 0.45;
+    }
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.42;
+      animation: orbDrift 18s ease-in-out infinite alternate;
+    }
+    .bg-orb-1 {
+      width: 420px;
+      height: 420px;
+      top: -110px;
+      left: -120px;
+      background: radial-gradient(circle, rgba(139, 0, 0, 0.22), transparent 70%);
+    }
+    .bg-orb-2 {
+      width: 460px;
+      height: 460px;
+      bottom: -140px;
+      right: -110px;
+      background: radial-gradient(circle, rgba(218, 165, 32, 0.34), transparent 70%);
+      animation-delay: -6s;
+      animation-duration: 22s;
+    }
+    .bg-orb-3 {
+      width: 320px;
+      height: 320px;
+      top: 42%;
+      right: -90px;
+      background: radial-gradient(circle, rgba(139, 0, 0, 0.14), transparent 70%);
+      animation-delay: -11s;
+      animation-duration: 25s;
+    }
+    [data-theme="dark"] .bg-orb-1 {
+      background: radial-gradient(circle, rgba(139, 0, 0, 0.45), transparent 70%);
+    }
+    [data-theme="dark"] .bg-orb-2 {
+      background: radial-gradient(circle, rgba(218, 165, 32, 0.22), transparent 70%);
+    }
+
     /* Frosted Glass Navbar */
     .navbar {
       position: sticky;
@@ -357,8 +417,34 @@
     }
     [data-theme="dark"] .btn-danger-ghost { color: #f87171 !important; }
 
+    /* Audio Listen Button */
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--pill-text);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .audio-btn:hover {
+      background: var(--maroon);
+      border-color: var(--gold);
+      color: var(--cream);
+    }
+    .audio-btn svg { width: 16px; height: 16px; }
+
     /* Hero Banner */
     .hero {
+      position: relative;
+      overflow: hidden;
       background:
         radial-gradient(circle at 88% 18%, rgba(218, 165, 32, 0.38), transparent 45%),
         linear-gradient(135deg, #8B0000 0%, #520000 100%);
@@ -372,6 +458,8 @@
     .hero h2 { color: #fff; font-size: 1.8rem; margin-bottom: 6px; }
     .hero p { color: rgba(255, 250, 205, 0.88); margin: 0 0 20px; font-size: 0.96rem; }
     .hero-search {
+      position: relative;
+      z-index: 1;
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
@@ -645,9 +733,7 @@
       transition: all 0.15s ease;
     }
     .word-details summary::-webkit-details-marker { display: none; }
-    .word-details summary:hover {
-      border-color: var(--gold);
-    }
+    .word-details summary:hover { border-color: var(--gold); }
     .word-details summary .chev {
       width: 15px;
       height: 15px;
@@ -693,8 +779,30 @@
       border-color: var(--gold);
       color: var(--cream) !important;
     }
-    audio { display: block; width: 100%; max-width: 340px; height: 38px; margin-top: 10px; }
 
+    /* Smooth Page Entrance & Keyframes */
+    main, .hero, .card {
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .cards > .card:nth-child(2),
+    .cards-2 > .card:nth-child(2) { animation-delay: 0.06s; }
+    .cards > .card:nth-child(3),
+    .cards-2 > .card:nth-child(3) { animation-delay: 0.12s; }
+    .cards > .card:nth-child(4),
+    .cards-2 > .card:nth-child(4) { animation-delay: 0.18s; }
+
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(32px, -24px) scale(1.08); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-orb, main, .hero, .card { animation: none; }
+    }
     @media (max-width: 600px) {
       main { margin: 24px 16px; padding: 26px 20px; }
       main.wide { padding: 0 16px; }
@@ -705,6 +813,13 @@
   </style>
 </head>
 <body>
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+
   <header class="navbar">
     <div class="nav-inner">
       <a class="brand" href="{% url 'accounts:dashboard' %}">
@@ -770,6 +885,22 @@
         }
       });
     })();
+
+    function playWordAudio(url, word) {
+      var fallback = function () {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(word);
+          u.lang = 'en-US';
+          window.speechSynthesis.speak(u);
+        }
+      };
+      if (!url) { fallback(); return; }
+      var audio = new Audio(url);
+      audio.onerror = fallback;
+      var p = audio.play();
+      if (p && p.catch) { p.catch(fallback); }
+    }
   </script>
 </body>
 </html>

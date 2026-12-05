@@ -46,7 +46,10 @@
       {% endif %}
       <div>
         {% if result.audio %}
-          <audio controls src="{{ result.audio }}"></audio>
+          <button type="button" class="audio-btn" onclick="playWordAudio('{{ result.audio|escapejs }}', '{{ result.word|escapejs }}')">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+            Listen
+          </button>
         {% else %}
           <p class="muted" style="margin-top: 8px;">No audio available for this word.</p>
         {% endif %}
